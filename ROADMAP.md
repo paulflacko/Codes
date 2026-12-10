@@ -29,11 +29,12 @@ Legende: `[x]` erledigt · `[ ]` offen · 🚧 in Arbeit
 - [x] Verlauf der zuletzt erzeugten Codes (lokal gespeichert, Klick stellt wieder her)
 - [x] Favoriten / gemerkte Codes (z. B. eigenes WLAN)
 
-## v0.3 – Scanner
-- [ ] Scanner über die Kamera (BarcodeDetector-API, Fallback zxing-wasm)
-- [ ] Scannen aus einem Bild / Screenshot
-- [ ] Erkannte Inhalte auswerten: Link öffnen, WLAN-Daten anzeigen, Kontakt übernehmen
-- [ ] Scan-Verlauf
+## v0.3 – Scanner (Issue #5) ✅
+- [x] Scanner über die Kamera (zxing-wasm, lokal ausgeliefert – kein CDN, offline nutzbar)
+- [x] Scannen aus einem Bild / Screenshot (Datei wählen oder mit Strg+V einfügen)
+- [x] Erkannte Inhalte auswerten: Link, WLAN, vCard/MeCard, Termin, GiroCode, Telefon, SMS, E-Mail, Standort, Artikelnummer
+- [x] Aktionen: Link öffnen (nur http/https, mit Warnhinweis), WLAN-Passwort anzeigen/kopieren, Kontakt als .vcf, Termin als .ics, Karte öffnen, im Generator bearbeiten
+- [x] Scan-Verlauf (lokal)
 
 ## v0.4 – Serien & Etiketten
 - [ ] Serienerzeugung aus CSV (eine Zeile = ein Code)
@@ -60,3 +61,4 @@ Legende: `[x]` erledigt · `[ ]` offen · 🚧 in Arbeit
 - 2026-12-10: Roadmap angelegt.
 - 2026-12-10: v0.1 umgesetzt (PR zu Issue #1): 9 QR-Vorlagen, 10 Codetypen, PNG/SVG-Export, PWA, Pages-Deployment, 16 Tests.
 - 2026-12-10: v0.2 umgesetzt (PR zu Issue #3): 22 Codetypen in 4 Gruppen, Termin- und MeCard-Vorlage, Ruhezone, Verlauf & Favoriten, 25 Tests.
+- 2026-12-10: v0.3 umgesetzt (PR zu Issue #5): Kamera- und Bild-Scanner mit Inhaltsauswertung, 34 Tests.

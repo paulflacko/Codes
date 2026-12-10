@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,wasm}'], maximumFileSizeToCacheInBytes: 3 * 1024 * 1024 },
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'Codes – QR- & Barcode-Generator',

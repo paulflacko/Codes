@@ -305,6 +305,42 @@ $('pin').addEventListener('click', () => {
   statusBox.textContent = 'Gemerkt – siehe „Favoriten & zuletzt verwendet“.';
 });
 
+// ---------- Modus: Erzeugen / Scannen ----------
+function openInGenerator(templateId: string, values: Record<string, string>) {
+  const t = templates.find((x) => x.id === templateId);
+  if (!t) return;
+  typeSel.value = 'qrcode';
+  template = t;
+  valuesByTemplate.set(t.id, { ...defaultValues(t), ...values });
+  renderTabs();
+  renderFields();
+  onTypeChange();
+  location.hash = '';
+}
+
+function openPlain(bcid: string, text: string) {
+  if (!symbologies.some((s) => s.id === bcid)) return;
+  typeSel.value = bcid;
+  plainByType.set(bcid, text);
+  onTypeChange();
+  location.hash = '';
+}
+
+async function route() {
+  const scan = location.hash === '#scan';
+  $('gen-view').hidden = scan;
+  $('scan-view').hidden = !scan;
+  $('mode-gen').toggleAttribute('aria-current', !scan);
+  $('mode-scan').toggleAttribute('aria-current', scan);
+  if ($('mode-gen').hasAttribute('aria-current')) $('mode-gen').setAttribute('aria-current', 'page');
+  if ($('mode-scan').hasAttribute('aria-current')) $('mode-scan').setAttribute('aria-current', 'page');
+  const view = await import('./scan-view');
+  if (scan) view.initScanView({ openInGenerator, openPlain });
+  else view.stopScanner();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => void route());
+
 // ---------- Ereignisse ----------
 typeSel.addEventListener('change', onTypeChange);
 plain.addEventListener('input', () => {
@@ -317,3 +353,4 @@ renderTabs();
 renderFields();
 onTypeChange();
 drawHistory();
+if (location.hash === '#scan') void route();
