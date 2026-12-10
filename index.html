@@ -60,6 +60,15 @@
                 <option value="H">H – 30 %</option>
               </select>
             </div>
+            <div>
+              <label for="quiet">Ruhezone (Rand)</label>
+              <select id="quiet">
+                <option value="none">keine</option>
+                <option value="small">schmal</option>
+                <option value="normal" selected>normal</option>
+                <option value="wide">breit</option>
+              </select>
+            </div>
             <label class="check" id="text-wrap"><input type="checkbox" id="showtext" checked /> Klartext unter dem Barcode</label>
           </div>
         </section>
@@ -76,15 +85,23 @@
             <button id="copy">Bild kopieren</button>
           </div>
           <p class="hint" id="status" aria-live="polite"></p>
+          <div class="actions">
+            <button id="pin" type="button" title="Aktuellen Code in den Favoriten speichern">☆ Merken</button>
+          </div>
           <details style="margin-top: 14px">
             <summary class="hint">Enthaltener Text</summary>
             <pre id="payload"></pre>
           </details>
         </section>
       </div>
+      <section class="card" id="history-card" style="margin-top: 20px" hidden>
+        <h2>Favoriten & zuletzt verwendet</h2>
+        <p class="hint">Nur auf diesem Gerät gespeichert. Einträge entstehen beim Herunterladen, Kopieren oder Merken.</p>
+        <ul id="history" class="history"></ul>
+      </section>
     </main>
     <footer class="app">
-      Codes v0.1 · <a href="https://github.com/paulflacko/Codes">Quellcode</a> ·
+      Codes v0.2 · <a href="https://github.com/paulflacko/Codes">Quellcode</a> ·
       <a href="https://github.com/paulflacko/Codes/blob/main/ROADMAP.md">Roadmap</a>
     </footer>
     <script type="module" src="/src/main.ts"></script>

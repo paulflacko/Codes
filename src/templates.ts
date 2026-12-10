@@ -1,7 +1,7 @@
 // QR-Vorlagen: erzeugen aus Formularfeldern den Text (Payload), der im QR-Code steht.
 // Reine Funktionen ohne DOM – dadurch gut testbar.
 
-export type FieldType = 'text' | 'textarea' | 'url' | 'email' | 'tel' | 'number' | 'select' | 'checkbox';
+export type FieldType = 'text' | 'textarea' | 'url' | 'email' | 'tel' | 'number' | 'select' | 'checkbox' | 'datetime-local' | 'date';
 
 export interface Field {
   key: string;
@@ -216,6 +216,86 @@ const geoTpl: QrTemplate = {
   },
 };
 
+/** Escaping für iCalendar-Texte (RFC 5545): \\ ; , und Zeilenumbrüche */
+export function escapeIcal(s: string): string {
+  return s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+}
+
+/** "2026-12-24T18:00" → "20261224T180000";  "2026-12-24" → "20261224" */
+export function icalDate(s: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(s.trim());
+  if (!m) throw new ValidationError(`„${s}“ ist kein gültiges Datum.`);
+  return m[4] ? `${m[1]}${m[2]}${m[3]}T${m[4]}${m[5]}00` : `${m[1]}${m[2]}${m[3]}`;
+}
+
+const nextDay = (ymd: string) => {
+  const d = new Date(Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8)) + 1));
+  return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
+};
+
+const eventTpl: QrTemplate = {
+  id: 'event',
+  label: 'Termin',
+  fields: [
+    { key: 'title', label: 'Titel', type: 'text', required: true, placeholder: 'z. B. Baubesprechung' },
+    { key: 'allDay', label: 'Ganztägig', type: 'checkbox' },
+    { key: 'start', label: 'Beginn', type: 'datetime-local', required: true },
+    { key: 'end', label: 'Ende', type: 'datetime-local' },
+    { key: 'location', label: 'Ort', type: 'text' },
+    { key: 'description', label: 'Beschreibung', type: 'textarea' },
+  ],
+  build(values) {
+    requireFields(values, this.fields);
+    const allDay = values.allDay === 'true';
+    const start = v(values, 'start');
+    const end = v(values, 'end');
+    const lines = ['BEGIN:VEVENT', `SUMMARY:${escapeIcal(v(values, 'title'))}`];
+    if (allDay) {
+      const s = icalDate(start.slice(0, 10));
+      const e = end ? nextDay(icalDate(end.slice(0, 10))) : nextDay(s);
+      if (e <= s) throw new ValidationError('Das Ende liegt vor dem Beginn.');
+      lines.push(`DTSTART;VALUE=DATE:${s}`, `DTEND;VALUE=DATE:${e}`);
+    } else {
+      const s = icalDate(start);
+      lines.push(`DTSTART:${s}`);
+      if (end) {
+        const e = icalDate(end);
+        if (e <= s) throw new ValidationError('Das Ende liegt vor dem Beginn.');
+        lines.push(`DTEND:${e}`);
+      }
+    }
+    if (v(values, 'location')) lines.push(`LOCATION:${escapeIcal(v(values, 'location'))}`);
+    if (v(values, 'description')) lines.push(`DESCRIPTION:${escapeIcal(values.description ?? '')}`);
+    lines.push('END:VEVENT');
+    return lines.join('\n');
+  },
+};
+
+const mecardTpl: QrTemplate = {
+  id: 'mecard',
+  label: 'MeCard (kompakt)',
+  fields: [
+    { key: 'firstName', label: 'Vorname', type: 'text' },
+    { key: 'lastName', label: 'Nachname', type: 'text', required: true },
+    { key: 'tel', label: 'Telefon', type: 'tel' },
+    { key: 'email', label: 'E-Mail', type: 'email' },
+    { key: 'url', label: 'Webseite', type: 'url' },
+    { key: 'address', label: 'Adresse', type: 'text' },
+    { key: 'note', label: 'Notiz', type: 'text' },
+  ],
+  build(values) {
+    requireFields(values, this.fields);
+    const e = (k: string) => escapeWifi(v(values, k));
+    let s = `MECARD:N:${e('lastName')}${v(values, 'firstName') ? ',' + e('firstName') : ''};`;
+    if (v(values, 'tel')) s += `TEL:${v(values, 'tel').replace(/[^\d+]/g, '')};`;
+    if (v(values, 'email')) s += `EMAIL:${e('email')};`;
+    if (v(values, 'url')) s += `URL:${e('url')};`;
+    if (v(values, 'address')) s += `ADR:${e('address')};`;
+    if (v(values, 'note')) s += `NOTE:${e('note')};`;
+    return s + ';';
+  },
+};
+
 const giroTpl: QrTemplate = {
   id: 'girocode',
   label: 'GiroCode (Überweisung)',
@@ -244,7 +324,7 @@ const giroTpl: QrTemplate = {
   },
 };
 
-export const templates: QrTemplate[] = [urlTpl, textTpl, wifiTpl, vcardTpl, emailTpl, telTpl, smsTpl, geoTpl, giroTpl];
+export const templates: QrTemplate[] = [urlTpl, textTpl, wifiTpl, vcardTpl, mecardTpl, emailTpl, telTpl, smsTpl, geoTpl, eventTpl, giroTpl];
 
 export function defaultValues(t: QrTemplate): Values {
   return Object.fromEntries(t.fields.map((f) => [f.key, f.default ?? (f.type === 'checkbox' ? 'false' : '')]));

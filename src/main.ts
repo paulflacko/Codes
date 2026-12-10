@@ -1,9 +1,10 @@
 import './base.css';
 import './app.css';
 import bwip from 'bwip-js/browser';
-import { symbologies, findSymbology } from './symbologies';
+import { symbologies, findSymbology, GROUPS } from './symbologies';
+import { addEntry, entryKey, loadHistory, removeEntry, saveHistory, sortEntries, togglePin, type HistoryEntry } from './history';
 import { templates, defaultValues, ValidationError, type QrTemplate, type Values, type Field } from './templates';
-import { toBwipOptions, friendlyError, type RenderSettings } from './render';
+import { toBwipOptions, friendlyError, type RenderSettings, type QuietZone } from './render';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -21,22 +22,23 @@ const bg = $<HTMLInputElement>('bg');
 const ec = $<HTMLSelectElement>('ec');
 const ecWrap = $('ec-wrap');
 const showText = $<HTMLInputElement>('showtext');
+const quiet = $<HTMLSelectElement>('quiet');
 const textWrap = $('text-wrap');
 const canvas = $<HTMLCanvasElement>('canvas');
 const errorBox = $('error');
 const statusBox = $('status');
 const payloadBox = $('payload');
-const buttons = ['dl-png', 'dl-svg', 'copy'].map((id) => $<HTMLButtonElement>(id));
+const buttons = ['dl-png', 'dl-svg', 'copy', 'pin'].map((id) => $<HTMLButtonElement>(id));
 
 let template: QrTemplate = templates[0];
 const valuesByTemplate = new Map<string, Values>(templates.map((t) => [t.id, defaultValues(t)]));
 const plainByType = new Map<string, string>();
 
 // ---------- Codetyp-Auswahl ----------
-for (const [kind, label] of [['2d', '2D-Codes'], ['1d', 'Barcodes (1D)']] as const) {
+for (const label of GROUPS) {
   const group = document.createElement('optgroup');
   group.label = label;
-  for (const s of symbologies.filter((x) => x.kind === kind)) group.append(new Option(s.label, s.id));
+  for (const s of symbologies.filter((x) => x.group === label)) group.append(new Option(s.label, s.id));
   typeSel.append(group);
 }
 
@@ -148,6 +150,7 @@ function currentSettings(): RenderSettings | null {
     backgroundColor: bg.value,
     showText: showText.checked,
     eclevel: template.eclevel ?? (ec.value as RenderSettings['eclevel']),
+    quiet: quiet.value as QuietZone,
   };
 }
 
@@ -195,12 +198,14 @@ function download(blob: Blob, filename: string) {
 }
 
 $('dl-png').addEventListener('click', () => {
+  remember();
   canvas.toBlob((b) => b && download(b, `${fileBase()}.png`), 'image/png');
 });
 
 $('dl-svg').addEventListener('click', () => {
   const s = currentSettings();
   if (!s) return;
+  remember();
   const svg = bwip.toSVG(toBwipOptions(s));
   download(new Blob([svg], { type: 'image/svg+xml' }), `${fileBase()}.svg`);
 });
@@ -209,10 +214,95 @@ $('copy').addEventListener('click', async () => {
   try {
     const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej()), 'image/png'));
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    remember();
     statusBox.textContent = 'Bild in die Zwischenablage kopiert.';
   } catch {
     statusBox.textContent = 'Kopieren wird von diesem Browser nicht unterstützt – bitte herunterladen.';
   }
+});
+
+// ---------- Verlauf & Favoriten ----------
+let history = loadHistory();
+const historyCard = $('history-card');
+const historyList = $('history');
+
+function currentEntry(): HistoryEntry {
+  const sym = findSymbology(typeSel.value);
+  if (sym.id === 'qrcode') {
+    const values = { ...valuesByTemplate.get(template.id)! };
+    const main = template.fields.find((f) => f.required && values[f.key]?.trim()) ?? template.fields.find((f) => values[f.key]?.trim() && f.type !== 'checkbox');
+    const detail = main ? values[main.key].trim().split('\n')[0].slice(0, 60) : '';
+    return { bcid: sym.id, template: template.id, values, label: `QR · ${template.label}${detail ? ': ' + detail : ''}`, ts: Date.now() };
+  }
+  return { bcid: sym.id, text: plain.value, label: `${sym.label}: ${plain.value.slice(0, 60)}`, ts: Date.now() };
+}
+
+function remember(pin = false) {
+  if (errorBox.textContent) return;
+  history = addEntry(history, { ...currentEntry(), pinned: pin || undefined });
+  saveHistory(history);
+  drawHistory();
+}
+
+function restore(e: HistoryEntry) {
+  typeSel.value = e.bcid;
+  if (e.bcid === 'qrcode' && e.template) {
+    const t = templates.find((x) => x.id === e.template);
+    if (t) {
+      template = t;
+      valuesByTemplate.set(t.id, { ...defaultValues(t), ...(e.values ?? {}) });
+      renderTabs();
+      renderFields();
+    }
+  } else if (e.text !== undefined) {
+    plainByType.set(e.bcid, e.text);
+  }
+  onTypeChange();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function drawHistory() {
+  const list = sortEntries(history);
+  historyCard.hidden = list.length === 0;
+  historyList.replaceChildren(
+    ...list.map((e) => {
+      const key = entryKey(e);
+      const li = document.createElement('li');
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'h-open';
+      open.textContent = e.label;
+      open.title = 'Wiederherstellen';
+      open.addEventListener('click', () => restore(e));
+      const star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'h-icon';
+      star.textContent = e.pinned ? '★' : '☆';
+      star.title = e.pinned ? 'Nicht mehr merken' : 'Merken';
+      star.addEventListener('click', () => {
+        history = togglePin(history, key);
+        saveHistory(history);
+        drawHistory();
+      });
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'h-icon';
+      del.textContent = '✕';
+      del.title = 'Entfernen';
+      del.addEventListener('click', () => {
+        history = removeEntry(history, key);
+        saveHistory(history);
+        drawHistory();
+      });
+      li.append(star, open, del);
+      return li;
+    }),
+  );
+}
+
+$('pin').addEventListener('click', () => {
+  remember(true);
+  statusBox.textContent = 'Gemerkt – siehe „Favoriten & zuletzt verwendet“.';
 });
 
 // ---------- Ereignisse ----------
@@ -221,8 +311,9 @@ plain.addEventListener('input', () => {
   plainByType.set(typeSel.value, plain.value);
   update();
 });
-for (const el of [scale, bar, bg, ec, showText]) el.addEventListener('input', update);
+for (const el of [scale, bar, bg, ec, showText, quiet]) el.addEventListener('input', update);
 
 renderTabs();
 renderFields();
 onTypeChange();
+drawHistory();

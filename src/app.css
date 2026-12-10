@@ -26,3 +26,9 @@
   padding: 6px 10px;
   font-size: 0.85rem;
 }
+.history { list-style: none; padding: 0; margin: 8px 0 0; }
+.history li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); }
+.h-open { flex: 1 1 auto; min-width: 0; text-align: left; border: none; background: none; padding: 10px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-open:hover { color: var(--accent); }
+.h-icon { border: none; background: none; padding: 6px 8px; font-size: 1rem; }
+.h-icon:first-child { color: #e3a008; }
