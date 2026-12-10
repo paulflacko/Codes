@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="QR-Codes und Barcodes im Browser erzeugen – offline, ohne Upload." />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <title>Codes – QR- & Barcode-Generator</title>
+  </head>
+  <body>
+    <header class="app">
+      <img src="icon-192.png" alt="" width="32" height="32" />
+      <div>
+        <h1>Codes</h1>
+        <div class="sub">QR-Codes & Barcodes – alles bleibt auf deinem Gerät</div>
+      </div>
+    </header>
+    <main>
+      <div class="grid2">
+        <section class="card" aria-labelledby="h-input">
+          <h2 id="h-input">Inhalt</h2>
+          <label for="type">Codetyp</label>
+          <select id="type"></select>
+          <p class="hint" id="type-hint"></p>
+
+          <div id="qr-area" hidden>
+            <label>Vorlage</label>
+            <div class="tabs" id="tpl-tabs" role="tablist"></div>
+            <div id="tpl-fields"></div>
+          </div>
+
+          <div id="plain-area" hidden>
+            <label for="plain">Inhalt</label>
+            <input type="text" id="plain" autocomplete="off" />
+          </div>
+
+          <h2 style="margin-top: 22px">Darstellung</h2>
+          <div class="row">
+            <div>
+              <label for="scale">Größe: <span id="scale-val"></span></label>
+              <input type="range" id="scale" min="1" max="10" value="4" style="width: 100%" />
+            </div>
+            <div style="flex: 0 0 auto">
+              <label for="bar">Code</label>
+              <input type="color" id="bar" value="#000000" />
+            </div>
+            <div style="flex: 0 0 auto">
+              <label for="bg">Hintergrund</label>
+              <input type="color" id="bg" value="#ffffff" />
+            </div>
+          </div>
+          <div class="row">
+            <div id="ec-wrap">
+              <label for="ec">Fehlerkorrektur</label>
+              <select id="ec">
+                <option value="L">L – 7 %</option>
+                <option value="M" selected>M – 15 %</option>
+                <option value="Q">Q – 25 %</option>
+                <option value="H">H – 30 %</option>
+              </select>
+            </div>
+            <label class="check" id="text-wrap"><input type="checkbox" id="showtext" checked /> Klartext unter dem Barcode</label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-out">
+          <h2 id="h-out">Vorschau</h2>
+          <div id="preview">
+            <canvas id="canvas" aria-label="Erzeugter Code"></canvas>
+          </div>
+          <div class="error" id="error" role="alert"></div>
+          <div class="actions">
+            <button class="primary" id="dl-png">PNG herunterladen</button>
+            <button id="dl-svg">SVG herunterladen</button>
+            <button id="copy">Bild kopieren</button>
+          </div>
+          <p class="hint" id="status" aria-live="polite"></p>
+          <details style="margin-top: 14px">
+            <summary class="hint">Enthaltener Text</summary>
+            <pre id="payload"></pre>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer class="app">
+      Codes v0.1 · <a href="https://github.com/paulflacko/Codes">Quellcode</a> ·
+      <a href="https://github.com/paulflacko/Codes/blob/main/ROADMAP.md">Roadmap</a>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

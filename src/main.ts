@@ -1,0 +1,228 @@
+import './base.css';
+import './app.css';
+import bwip from 'bwip-js/browser';
+import { symbologies, findSymbology } from './symbologies';
+import { templates, defaultValues, ValidationError, type QrTemplate, type Values, type Field } from './templates';
+import { toBwipOptions, friendlyError, type RenderSettings } from './render';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+const typeSel = $<HTMLSelectElement>('type');
+const typeHint = $('type-hint');
+const qrArea = $('qr-area');
+const plainArea = $('plain-area');
+const plain = $<HTMLInputElement>('plain');
+const tabs = $('tpl-tabs');
+const fieldsBox = $('tpl-fields');
+const scale = $<HTMLInputElement>('scale');
+const scaleVal = $('scale-val');
+const bar = $<HTMLInputElement>('bar');
+const bg = $<HTMLInputElement>('bg');
+const ec = $<HTMLSelectElement>('ec');
+const ecWrap = $('ec-wrap');
+const showText = $<HTMLInputElement>('showtext');
+const textWrap = $('text-wrap');
+const canvas = $<HTMLCanvasElement>('canvas');
+const errorBox = $('error');
+const statusBox = $('status');
+const payloadBox = $('payload');
+const buttons = ['dl-png', 'dl-svg', 'copy'].map((id) => $<HTMLButtonElement>(id));
+
+let template: QrTemplate = templates[0];
+const valuesByTemplate = new Map<string, Values>(templates.map((t) => [t.id, defaultValues(t)]));
+const plainByType = new Map<string, string>();
+
+// ---------- Codetyp-Auswahl ----------
+for (const [kind, label] of [['2d', '2D-Codes'], ['1d', 'Barcodes (1D)']] as const) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const s of symbologies.filter((x) => x.kind === kind)) group.append(new Option(s.label, s.id));
+  typeSel.append(group);
+}
+
+// ---------- Vorlagen ----------
+function renderTabs() {
+  tabs.replaceChildren(
+    ...templates.map((t) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.role = 'tab';
+      b.textContent = t.label;
+      b.setAttribute('aria-selected', String(t.id === template.id));
+      b.addEventListener('click', () => {
+        template = t;
+        renderTabs();
+        renderFields();
+        update();
+      });
+      return b;
+    }),
+  );
+}
+
+function fieldInput(f: Field, values: Values): HTMLElement {
+  const id = `f-${template.id}-${f.key}`;
+  const onInput = (val: string) => {
+    values[f.key] = val;
+    update();
+  };
+  if (f.type === 'checkbox') {
+    const wrap = document.createElement('label');
+    wrap.className = 'check';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.id = id;
+    cb.checked = values[f.key] === 'true';
+    cb.addEventListener('change', () => onInput(String(cb.checked)));
+    wrap.append(cb, ` ${f.label}`);
+    return wrap;
+  }
+  const wrap = document.createElement('div');
+  const label = document.createElement('label');
+  label.htmlFor = id;
+  label.textContent = f.label + (f.required ? ' *' : '');
+  let input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+  if (f.type === 'select') {
+    input = document.createElement('select');
+    for (const o of f.options ?? []) input.append(new Option(o.label, o.value));
+  } else if (f.type === 'textarea') {
+    input = document.createElement('textarea');
+  } else {
+    input = document.createElement('input');
+    input.type = f.type === 'number' ? 'text' : f.type;
+    if (f.type === 'number') input.inputMode = 'decimal';
+  }
+  input.id = id;
+  input.value = values[f.key] ?? '';
+  if ('placeholder' in input && f.placeholder) input.placeholder = f.placeholder;
+  input.addEventListener('input', () => onInput(input.value));
+  wrap.append(label, input);
+  if (f.hint) {
+    const h = document.createElement('p');
+    h.className = 'hint';
+    h.textContent = f.hint;
+    wrap.append(h);
+  }
+  return wrap;
+}
+
+function renderFields() {
+  const values = valuesByTemplate.get(template.id)!;
+  fieldsBox.replaceChildren(...template.fields.map((f) => fieldInput(f, values)));
+  if (template.eclevel) ec.value = template.eclevel;
+  ec.disabled = Boolean(template.eclevel);
+}
+
+function onTypeChange() {
+  const sym = findSymbology(typeSel.value);
+  typeHint.textContent = sym.hint;
+  const isQr = sym.id === 'qrcode';
+  qrArea.hidden = !isQr;
+  plainArea.hidden = isQr;
+  ecWrap.hidden = !isQr;
+  textWrap.hidden = sym.kind !== '1d';
+  if (!isQr) {
+    plain.value = plainByType.get(sym.id) ?? sym.example;
+    plain.placeholder = sym.example;
+  } else {
+    ec.disabled = Boolean(template.eclevel);
+  }
+  update();
+}
+
+// ---------- Erzeugen ----------
+function currentSettings(): RenderSettings | null {
+  const sym = findSymbology(typeSel.value);
+  let text: string;
+  if (sym.id === 'qrcode') {
+    text = template.build(valuesByTemplate.get(template.id)!);
+  } else {
+    text = plain.value;
+    if (!text.trim()) throw new ValidationError('Bitte einen Inhalt eingeben.');
+  }
+  return {
+    bcid: sym.id,
+    text,
+    scale: Number(scale.value),
+    barColor: bar.value,
+    backgroundColor: bg.value,
+    showText: showText.checked,
+    eclevel: template.eclevel ?? (ec.value as RenderSettings['eclevel']),
+  };
+}
+
+let pending = 0;
+function update() {
+  cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(draw);
+}
+
+function setOk(ok: boolean) {
+  buttons.forEach((b) => (b.disabled = !ok));
+  canvas.style.opacity = ok ? '1' : '0.25';
+}
+
+function draw() {
+  scaleVal.textContent = scale.value;
+  statusBox.textContent = '';
+  try {
+    const s = currentSettings()!;
+    bwip.toCanvas(canvas, toBwipOptions(s));
+    payloadBox.textContent = s.text;
+    errorBox.textContent = '';
+    setOk(true);
+  } catch (e) {
+    errorBox.textContent = e instanceof ValidationError ? e.message : friendlyError(e);
+    // Leere Pflichtfelder sind kein Fehler, sondern nur ein Hinweis
+    errorBox.classList.toggle('hint', e instanceof ValidationError && e.message.startsWith('Bitte'));
+    setOk(false);
+  }
+}
+
+// ---------- Export ----------
+function fileBase(): string {
+  const sym = findSymbology(typeSel.value);
+  const name = sym.id === 'qrcode' ? `qr-${template.id}` : sym.id;
+  return name;
+}
+
+function download(blob: Blob, filename: string) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('dl-png').addEventListener('click', () => {
+  canvas.toBlob((b) => b && download(b, `${fileBase()}.png`), 'image/png');
+});
+
+$('dl-svg').addEventListener('click', () => {
+  const s = currentSettings();
+  if (!s) return;
+  const svg = bwip.toSVG(toBwipOptions(s));
+  download(new Blob([svg], { type: 'image/svg+xml' }), `${fileBase()}.svg`);
+});
+
+$('copy').addEventListener('click', async () => {
+  try {
+    const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej()), 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    statusBox.textContent = 'Bild in die Zwischenablage kopiert.';
+  } catch {
+    statusBox.textContent = 'Kopieren wird von diesem Browser nicht unterstützt – bitte herunterladen.';
+  }
+});
+
+// ---------- Ereignisse ----------
+typeSel.addEventListener('change', onTypeChange);
+plain.addEventListener('input', () => {
+  plainByType.set(typeSel.value, plain.value);
+  update();
+});
+for (const el of [scale, bar, bg, ec, showText]) el.addEventListener('input', update);
+
+renderTabs();
+renderFields();
+onTypeChange();
