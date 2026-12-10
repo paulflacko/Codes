@@ -16,7 +16,12 @@
         <div class="sub">QR-Codes & Barcodes – alles bleibt auf deinem Gerät</div>
       </div>
     </header>
+    <nav class="modes" aria-label="Modus">
+      <a href="#" id="mode-gen" class="mode" aria-current="page">Erzeugen</a>
+      <a href="#scan" id="mode-scan" class="mode">📷 Scannen</a>
+    </nav>
     <main>
+      <div id="gen-view">
       <div class="grid2">
         <section class="card" aria-labelledby="h-input">
           <h2 id="h-input">Inhalt</h2>
@@ -99,9 +104,34 @@
         <p class="hint">Nur auf diesem Gerät gespeichert. Einträge entstehen beim Herunterladen, Kopieren oder Merken.</p>
         <ul id="history" class="history"></ul>
       </section>
+      </div>
+      <div id="scan-view" hidden>
+        <section class="card">
+          <h2>Code scannen</h2>
+          <p class="hint">QR-Codes und Barcodes mit der Kamera oder aus einem Bild lesen. Tipp: Screenshot mit Strg+V einfügen. Alles bleibt auf deinem Gerät.</p>
+          <div class="actions">
+            <button id="cam-start" class="primary" type="button">📷 Kamera starten</button>
+            <button id="cam-stop" type="button" hidden>Kamera stoppen</button>
+            <label class="btn" for="scan-file">🖼 Bild wählen</label>
+            <input type="file" id="scan-file" accept="image/*" class="sr-only" />
+          </div>
+          <div id="cam-wrap" class="cam-wrap" hidden>
+            <video id="cam" playsinline muted></video>
+            <div class="cam-frame" aria-hidden="true"></div>
+          </div>
+          <p class="hint" id="scan-status" aria-live="polite"></p>
+          <div class="error" id="scan-error" role="alert"></div>
+        </section>
+        <section class="card" id="scan-result" style="margin-top: 20px" hidden></section>
+        <section class="card" id="scan-history-card" style="margin-top: 20px" hidden>
+          <h2>Letzte Scans</h2>
+          <p class="hint">Nur auf diesem Gerät gespeichert.</p>
+          <ul id="scan-history" class="history"></ul>
+        </section>
+      </div>
     </main>
     <footer class="app">
-      Codes v0.2 · <a href="https://github.com/paulflacko/Codes">Quellcode</a> ·
+      Codes v0.3 · <a href="https://github.com/paulflacko/Codes">Quellcode</a> ·
       <a href="https://github.com/paulflacko/Codes/blob/main/ROADMAP.md">Roadmap</a>
     </footer>
     <script type="module" src="/src/main.ts"></script>
