@@ -6,25 +6,26 @@ Legende: `[x]` erledigt · `[ ]` offen · 🚧 in Arbeit
 
 ---
 
-## v0.1 – Grundgerüst & MVP (Issue #1)
-- [ ] Projekt-Setup: Vite + TypeScript, Ordnerstruktur, Lint/Format
-- [ ] Automatisches Deployment auf GitHub Pages per GitHub Actions
-- [ ] PWA: Manifest, Icons, Service Worker (offline)
-- [ ] Code-Engine auf Basis von bwip-js (einheitlich für 1D/2D)
-- [ ] QR-Vorlagen: Text, URL, WLAN, Visitenkarte (vCard), E-Mail, Telefon, SMS, Standort, GiroCode (SEPA)
-- [ ] 1D-Codes: EAN-13, EAN-8, UPC-A, Code 128, Code 39, ITF-14
-- [ ] 2D-Codes: QR, Data Matrix, Aztec, PDF417
-- [ ] Eingabeprüfung mit verständlicher Fehlermeldung (z. B. EAN-Prüfziffer)
-- [ ] Export als PNG und SVG, Kopieren in die Zwischenablage
-- [ ] Einstellungen: Größe, Vorder-/Hintergrundfarbe, Ruhezone, Klartext unter dem Barcode
-- [ ] Dark Mode, Handy-taugliches Layout
-- [ ] Unit-Tests für die Vorlagen (Payload-Erzeugung)
+## v0.1 – Grundgerüst & MVP (Issue #1) ✅
+- [x] Projekt-Setup: Vite + TypeScript, Vitest, Ordnerstruktur
+- [x] Automatisches Deployment auf GitHub Pages per GitHub Actions
+- [x] PWA: Manifest, Icons, Service Worker (offline)
+- [x] Code-Engine auf Basis von bwip-js (einheitlich für 1D/2D)
+- [x] QR-Vorlagen: Text, URL, WLAN, Visitenkarte (vCard), E-Mail, Telefon, SMS, Standort, GiroCode (SEPA)
+- [x] 1D-Codes: EAN-13, EAN-8, UPC-A, Code 128, Code 39, ITF-14
+- [x] 2D-Codes: QR, Data Matrix, Aztec, PDF417
+- [x] Eingabeprüfung mit verständlicher Fehlermeldung (z. B. EAN-Prüfziffer)
+- [x] Export als PNG und SVG, Kopieren in die Zwischenablage
+- [x] Einstellungen: Größe, Vorder-/Hintergrundfarbe, Fehlerkorrektur (QR), Klartext unter dem Barcode
+- [x] Dark Mode, Handy-taugliches Layout
+- [x] Unit-Tests für die Vorlagen (Payload-Erzeugung)
 
 ## v0.2 – Mehr Formate & Komfort
 - [ ] Weitere 1D-Codes: UPC-E, ISBN, ISSN, GS1-128, Code 93, Codabar, MSI, Pharmacode
 - [ ] Weitere 2D-Codes: Micro-QR, MaxiCode, GS1 Data Matrix
 - [ ] QR-Vorlagen: Kalendertermin (iCal), MeCard, Kryptowährungs-/Zahlungslinks (ohne Wallet-Anbindung)
-- [ ] QR-Fehlerkorrekturstufe wählbar (L/M/Q/H)
+- [ ] Ruhezone einstellbar
+- [ ] Linting/Formatierung (ESLint, Prettier)
 - [ ] Verlauf der zuletzt erzeugten Codes (lokal gespeichert)
 - [ ] Favoriten / gespeicherte Vorlagen (z. B. eigenes WLAN)
 
@@ -55,3 +56,4 @@ Legende: `[x]` erledigt · `[ ]` offen · 🚧 in Arbeit
 
 ## Änderungsprotokoll
 - 2026-12-10: Roadmap angelegt.
+- 2026-12-10: v0.1 umgesetzt (PR zu Issue #1): 9 QR-Vorlagen, 10 Codetypen, PNG/SVG-Export, PWA, Pages-Deployment, 16 Tests.
