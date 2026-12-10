@@ -20,14 +20,14 @@ Legende: `[x]` erledigt · `[ ]` offen · 🚧 in Arbeit
 - [x] Dark Mode, Handy-taugliches Layout
 - [x] Unit-Tests für die Vorlagen (Payload-Erzeugung)
 
-## v0.2 – Mehr Formate & Komfort
-- [ ] Weitere 1D-Codes: UPC-E, ISBN, ISSN, GS1-128, Code 93, Codabar, MSI, Pharmacode
-- [ ] Weitere 2D-Codes: Micro-QR, MaxiCode, GS1 Data Matrix
-- [ ] QR-Vorlagen: Kalendertermin (iCal), MeCard, Kryptowährungs-/Zahlungslinks (ohne Wallet-Anbindung)
-- [ ] Ruhezone einstellbar
-- [ ] Linting/Formatierung (ESLint, Prettier)
-- [ ] Verlauf der zuletzt erzeugten Codes (lokal gespeichert)
-- [ ] Favoriten / gespeicherte Vorlagen (z. B. eigenes WLAN)
+## v0.2 – Mehr Formate & Komfort (Issue #3) ✅
+- [x] Weitere 1D-Codes: UPC-E, ISBN, ISSN, GS1-128, Code 39 Extended, Code 93, Codabar, MSI, Pharmacode
+- [x] Weitere 2D-Codes: Micro-QR, MaxiCode, GS1 Data Matrix
+- [x] Codetypen nach Einsatzzweck gruppiert (QR & 2D, Handel, Industrie & Logistik, Spezial)
+- [x] QR-Vorlagen: Kalendertermin (iCal, auch ganztägig), MeCard
+- [x] Ruhezone einstellbar
+- [x] Verlauf der zuletzt erzeugten Codes (lokal gespeichert, Klick stellt wieder her)
+- [x] Favoriten / gemerkte Codes (z. B. eigenes WLAN)
 
 ## v0.3 – Scanner
 - [ ] Scanner über die Kamera (BarcodeDetector-API, Fallback zxing-wasm)
@@ -48,6 +48,8 @@ Legende: `[x]` erledigt · `[ ]` offen · 🚧 in Arbeit
 - [ ] Export als PDF in definierter Größe (mm)
 
 ## Später / Ideen
+- [ ] QR-Vorlagen für Zahlungslinks (z. B. PayPal.me) und App-Store-Links
+- [ ] Linting/Formatierung (ESLint, Prettier)
 - [ ] Startseite paulflacko.github.io verlinkt alle Tools
 - [ ] Mehrsprachigkeit (DE/EN)
 - [ ] Teilen-Funktion (Web Share API)
@@ -57,3 +59,4 @@ Legende: `[x]` erledigt · `[ ]` offen · 🚧 in Arbeit
 ## Änderungsprotokoll
 - 2026-12-10: Roadmap angelegt.
 - 2026-12-10: v0.1 umgesetzt (PR zu Issue #1): 9 QR-Vorlagen, 10 Codetypen, PNG/SVG-Export, PWA, Pages-Deployment, 16 Tests.
+- 2026-12-10: v0.2 umgesetzt (PR zu Issue #3): 22 Codetypen in 4 Gruppen, Termin- und MeCard-Vorlage, Ruhezone, Verlauf & Favoriten, 25 Tests.

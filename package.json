@@ -1,6 +1,6 @@
 {
   "name": "codes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "QR-Codes und Barcodes im Browser erzeugen",
   "scripts": {
     "dev": "vite",
